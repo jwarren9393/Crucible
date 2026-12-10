@@ -82,7 +82,7 @@ export function StepBake({
             {bakeLines.length === 0 && baking ? (
               <li className="text-[var(--ink-muted)]">Spinning up the years…</li>
             ) : null}
-            {bakeLines.map((line, i) => (
+            {[...bakeLines].reverse().map((line, i) => (
               <li key={`${i}-${line}`} className="text-[var(--ink)] border-l border-[var(--border)] pl-3">
                 {line}
               </li>

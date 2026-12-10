@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { createRng } from './rng';
 import {
   formatOutcomeLock,
+  personaAttributeScore,
   rollCheck,
   shouldAutoRoll,
 } from './dice';
+import { asActorId, asNodeId, asVenueId } from './ids';
+import type { Persona } from './types';
 
 describe('dice engine', () => {
   it('is deterministic for the same seeded stream', () => {
@@ -54,5 +57,42 @@ describe('dice engine', () => {
     expect(formatOutcomeLock('success_at_cost', 'lie')).toContain(
       'Success at a Cost',
     );
+  });
+
+  it('supports looks and intelligence with backward-compatible defaults', () => {
+    const legacyPersona: Persona = {
+      name: 'Legacy',
+      appearance: '',
+      privateNotes: '',
+      attributes: {
+        nerve: 4,
+        streetwise: 6,
+        leverage: 5,
+        presence: 5,
+        grit: 5,
+      },
+      actorId: asActorId('actor_p'),
+      startingNodeId: asNodeId('node_1'),
+      startingVenueId: asVenueId('venue_1'),
+    };
+    expect(personaAttributeScore(legacyPersona, 'looks')).toBe(5);
+    expect(personaAttributeScore(legacyPersona, 'intelligence')).toBe(5);
+
+    const expandedPersona: Persona = {
+      ...legacyPersona,
+      attributes: {
+        ...legacyPersona.attributes!,
+        looks: 9,
+        intelligence: 8,
+      },
+    };
+    expect(personaAttributeScore(expandedPersona, 'looks')).toBe(9);
+    expect(personaAttributeScore(expandedPersona, 'intelligence')).toBe(8);
+    const check = rollCheck(createRng(7).fork('dice:intel'), {
+      attribute: 'intelligence',
+      attributeScore: personaAttributeScore(expandedPersona, 'intelligence'),
+    });
+    expect(check.attribute).toBe('intelligence');
+    expect(check.attributeScore).toBe(8);
   });
 });

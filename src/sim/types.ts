@@ -198,17 +198,21 @@ export interface WorldState {
   chronicle: ChronicleEvent[];
 }
 
+export interface PersonaAttributes {
+  nerve: number;
+  streetwise: number;
+  leverage: number;
+  presence: number;
+  grit: number;
+  looks?: number;
+  intelligence?: number;
+}
+
 export interface Persona {
   name: string;
   appearance: string;
   privateNotes: string;
-  attributes?: {
-    nerve: number;
-    streetwise: number;
-    leverage: number;
-    presence: number;
-    grit: number;
-  };
+  attributes?: PersonaAttributes;
   actorId: ActorId;
   startingNodeId: NodeId;
   startingVenueId: VenueId;

@@ -3,7 +3,7 @@
 Living technical reference aligned to [`CONCEPT_BRIEF.md`](./CONCEPT_BRIEF.md). Update alongside milestones.
 
 **Status:** Phase 4 complete (exit gate met) · **Product:** Local-first deterministic living-world sim + ground-level RP · **PWA:** Desktop-first, responsive Companion Mode  
-**Updated:** 2026-12-10 · **Tests:** 75 passing / 23 files (§14)  
+**Updated:** 2026-12-10 · **Tests:** 79 passing / 24 files (§14)  
 **Design lock:** Phase 0 directory tree, `types.ts`, `rng.ts` / worker protocol, and `modern-metro.json` schema are **owner-approved**. Phase 1 adds Dexie `crucible_pwa`, `simClient`, Genesis Studio. Phase 2 adds Command Deck, Living Atlas, action/travel, Loom interventions. Phase 3 adds NanoGPT voice box, briefing/dice, scene RP, review-before-apply commits. Phase 4 adds Companion Mode, `crucible_sync_v1`, and live Cloudflare Workers.
 
 ### End-of-Session Documentation & Handoff Rule
@@ -655,5 +655,5 @@ npm run deploy:sync  # deploy crucible-sync with local CORS allow-list
 
 ### Test counts
 
-**Updated:** 2026-12-10 — **75 tests / 23 files passing** (`npm run test`), zero TypeScript strict errors (`npm run typecheck`). Root-cause fix for Brave Home leak: `simWorker.ts` must not bind `onmessage` on `window` (guard via `importScripts`); see `simWorker.guard.test.ts`.  
-Includes Phase 0–4 suite plus Home `/` desktop render-stability (bounded renders / no runaway timers), PWA registration fix removing `autoUpdate` reload storms, `nanogptModels.test.ts` (5 tests), and `samplingPresets.test.ts` (3 tests).
+**Updated:** 2026-12-10 — **79 tests / 24 files passing** (`npm run test`), zero TypeScript strict errors (`npm run typecheck`). Root-cause fix for Brave Home leak: `simWorker.ts` must not bind `onmessage` on `window` (guard via `importScripts`); see `simWorker.guard.test.ts`.  
+Includes Phase 0–4 suite plus Home `/` desktop render-stability (bounded renders / no runaway timers), PWA registration fix removing `autoUpdate` reload storms, `nanogptModels.test.ts` (5 tests), `samplingPresets.test.ts` (3 tests), and `GenesisStudio.test.tsx` (2 tests).

@@ -33,18 +33,34 @@ export function buildCityBrief(state: WorldState): CityBrief {
 
   const feuds = state.chronicle
     .filter((e) => e.eventType === 'faction_clash' || e.eventType === 'betrayal')
-    .slice(-5)
-    .map((e) => e.summary)
-    .reverse();
+    .slice()
+    .sort((a, b) => b.timestamp.tick - a.timestamp.tick)
+    .slice(0, 5)
+    .map((e) => e.summary);
+
+  const chronicleMentions = new Map<string, number>();
+  for (const e of state.chronicle) {
+    for (const aid of e.actorIds ?? []) {
+      const k = String(aid);
+      chronicleMentions.set(k, (chronicleMentions.get(k) ?? 0) + 1);
+    }
+  }
 
   const notable = Object.values(state.actors)
     .filter((a) => a.status === 'active')
-    .sort(
-      (a, b) =>
+    .sort((a, b) => {
+      const scoreB =
         b.personality.ambition +
-        b.personality.ruthlessness -
-        (a.personality.ambition + a.personality.ruthlessness),
-    )
+        b.personality.ruthlessness +
+        (chronicleMentions.get(String(b.id)) ?? 0) * 25 +
+        b.knowledgeEventIds.length * 2;
+      const scoreA =
+        a.personality.ambition +
+        a.personality.ruthlessness +
+        (chronicleMentions.get(String(a.id)) ?? 0) * 25 +
+        a.knowledgeEventIds.length * 2;
+      return scoreB - scoreA;
+    })
     .slice(0, 5)
     .map((a) => a.name);
 

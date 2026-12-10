@@ -11,7 +11,9 @@ export type DiceAttribute =
   | 'streetwise'
   | 'leverage'
   | 'presence'
-  | 'grit';
+  | 'grit'
+  | 'looks'
+  | 'intelligence';
 
 export type DiceOutcomeTier =
   | 'clean_success'

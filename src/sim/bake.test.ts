@@ -60,4 +60,34 @@ describe('bakeHistory', () => {
     expect(brief.dominantFactionNames.length).toBeGreaterThan(0);
     expect(brief.hotNodeNames.length).toBeGreaterThan(0);
   });
+
+  it('evolves cityBrief and feuds newest-first across consecutive bakes', () => {
+    const state = runGenesis(pack, config(1337));
+    bakeHistory(state, pack, { years: 1 });
+    const briefY1 = buildCityBrief(state);
+
+    bakeHistory(state, pack, { years: 2 });
+    const briefY3 = buildCityBrief(state);
+
+    expect(briefY3.day).toBe(DAYS_PER_YEAR * 3);
+    expect(briefY3.day).toBeGreaterThan(briefY1.day);
+    // At least one feud summary or power/heat ranking should shift over 2 additional years.
+    const changed =
+      briefY3.activeFeudSummaries.join('|') !==
+        briefY1.activeFeudSummaries.join('|') ||
+      briefY3.hotNodeNames.join('|') !== briefY1.hotNodeNames.join('|') ||
+      briefY3.dominantFactionNames.join('|') !==
+        briefY1.dominantFactionNames.join('|');
+    expect(changed).toBe(true);
+
+    // Recent feuds must be sorted newest-first by chronicle tick.
+    const feudTicks = state.chronicle
+      .filter((e) => e.eventType === 'faction_clash' || e.eventType === 'betrayal')
+      .slice()
+      .sort((a, b) => b.timestamp.tick - a.timestamp.tick)
+      .slice(0, 5);
+    expect(briefY3.activeFeudSummaries).toEqual(
+      feudTicks.map((e) => e.summary),
+    );
+  });
 });

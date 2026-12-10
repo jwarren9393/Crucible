@@ -171,6 +171,7 @@ body {
 input[type='range'] {
   width: 100%;
   accent-color: var(--accent);
+  touch-action: pan-y;
 }
 
 .command-deck {

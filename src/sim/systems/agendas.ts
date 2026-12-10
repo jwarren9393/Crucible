@@ -1,4 +1,4 @@
-import { asFactionId, asNodeId, asTieId, stableId } from '../ids';
+import { asAgendaId, asFactionId, asNodeId, asTieId, stableId } from '../ids';
 import type { Rng } from '../rng';
 import type { WorldPack } from '../pack/packTypes';
 import type { Agenda, Faction, TieKind, WorldState } from '../types';
@@ -74,6 +74,7 @@ export function stepAgendas(
             faction.controlledNodeIds.push(agenda.targetNodeId);
           }
         }
+        spawnReplacementAgenda(state, pack, rng, faction, agenda);
       }
     }
   }
@@ -124,9 +125,22 @@ function resolveConflict(
 
   winner.resources.muscle = Math.min(100, winner.resources.muscle + 3);
   winner.resources.influence = Math.min(100, winner.resources.influence + 2);
+  winner.resources.capital = Math.min(100, winner.resources.capital + 2);
   loser.resources.muscle = Math.max(0, loser.resources.muscle - 5);
   loser.resources.influence = Math.max(0, loser.resources.influence - 4);
+  loser.resources.capital = Math.max(0, loser.resources.capital - 3);
   loseAgenda.step = Math.max(0, loseAgenda.step - 1);
+
+  if (
+    rng.next() < 0.25 &&
+    !winner.controlledNodeIds.includes(asNodeId(nodeId)) &&
+    loser.controlledNodeIds.includes(asNodeId(nodeId))
+  ) {
+    loser.controlledNodeIds = loser.controlledNodeIds.filter(
+      (id) => String(id) !== nodeId,
+    );
+    winner.controlledNodeIds.push(asNodeId(nodeId));
+  }
 
   const harsh = rng.next() < violence * 0.5;
   const visibility = harsh ? 'street' : 'public';
@@ -157,6 +171,64 @@ function resolveConflict(
   }
 
   maybeBetrayal(state, rng, loser, winner);
+
+  // Rotate stalled agendas so subsequent years surface new rivalries and districts.
+  if (loseAgenda.step === 0 && rng.next() < 0.45) {
+    loseAgenda.status = 'abandoned';
+    spawnReplacementAgenda(state, pack, rng, loser, loseAgenda);
+  }
+}
+
+function spawnReplacementAgenda(
+  state: WorldState,
+  pack: WorldPack,
+  rng: Rng,
+  faction: Faction,
+  previous: Agenda,
+): void {
+  const factionTpl = pack.factionTemplates.find(
+    (t) => t.id === faction.templateId,
+  );
+  const candidateIds =
+    factionTpl?.agendaTemplateIds.filter((id) => id !== previous.templateId) ??
+    [];
+  const poolIds =
+    candidateIds.length > 0
+      ? candidateIds
+      : pack.agendaTemplates.map((t) => t.id);
+  const nextTplId = rng.pick(poolIds);
+  const tpl = pack.agendaTemplates.find((t) => t.id === nextTplId);
+  if (!tpl) return;
+
+  const allNodeIds = Object.keys(state.nodes);
+  const otherNodes = allNodeIds.filter(
+    (nid) => nid !== String(previous.targetNodeId),
+  );
+  const targetNode =
+    otherNodes.length > 0 ? rng.pick(otherNodes) : rng.pick(allNodeIds);
+
+  const rivals = Object.keys(state.factions).filter(
+    (fid) => fid !== String(faction.id),
+  );
+  const targetFaction =
+    rivals.length > 0 && rng.next() < 0.65 ? rng.pick(rivals) : null;
+
+  const id = asAgendaId(
+    stableId('agenda', `${faction.id}_${state.time.tick}_${tpl.id}`),
+  );
+  if (state.agendas[id]) return;
+
+  state.agendas[id] = {
+    id,
+    factionId: faction.id,
+    templateId: tpl.id,
+    title: tpl.title,
+    targetNodeId: targetNode ? asNodeId(targetNode) : null,
+    targetFactionId: targetFaction ? asFactionId(targetFaction) : null,
+    step: 0,
+    status: 'active',
+  };
+  faction.agendaIds.push(id);
 }
 
 function maybeBetrayal(

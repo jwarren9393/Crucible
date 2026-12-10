@@ -516,6 +516,8 @@ export function SceneWorkspace({
                       'leverage',
                       'presence',
                       'grit',
+                      'looks',
+                      'intelligence',
                     ] as const
                   ).map((a) => (
                     <option key={a} value={a}>

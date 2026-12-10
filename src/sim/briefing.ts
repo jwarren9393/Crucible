@@ -184,14 +184,28 @@ function compileLocationBlock(
 }
 
 function compilePersonaBlock(persona: Persona): string {
-  const attrs = persona.attributes
-    ? `Attributes — nerve ${persona.attributes.nerve}, streetwise ${persona.attributes.streetwise}, leverage ${persona.attributes.leverage}, presence ${persona.attributes.presence}, grit ${persona.attributes.grit}`
+  const a = persona.attributes;
+  const attrs = a
+    ? [
+        `nerve ${a.nerve}`,
+        `streetwise ${a.streetwise}`,
+        `leverage ${a.leverage}`,
+        `presence ${a.presence}`,
+        `grit ${a.grit}`,
+        a.looks !== undefined ? `looks ${a.looks}` : null,
+        a.intelligence !== undefined ? `intelligence ${a.intelligence}` : null,
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : null;
+  const attrLine = attrs
+    ? `Attributes — ${attrs}`
     : 'Attributes — none (narrative / unset)';
   return [
     '## Persona (player)',
     `Name: ${persona.name}`,
     persona.appearance ? `Appearance: ${persona.appearance}` : null,
-    attrs,
+    attrLine,
   ]
     .filter(Boolean)
     .join('\n');

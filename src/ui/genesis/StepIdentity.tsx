@@ -35,6 +35,13 @@ interface Props {
 export function StepIdentity({ draft, packs, onChange }: Props) {
   const pack = packs.find((p) => String(p.id) === draft.packId) ?? packs[0];
 
+  function blurActiveInput() {
+    const active = document.activeElement as HTMLElement | null;
+    if (active && typeof active.blur === 'function') {
+      active.blur();
+    }
+  }
+
   function generateCityName() {
     if (!pack) return;
     const rng = createRng(hashSeed(`${draft.seed}:cityNameBtn`));
@@ -157,28 +164,37 @@ export function StepIdentity({ draft, packs, onChange }: Props) {
         <legend className="text-sm uppercase tracking-widest text-[var(--ink-muted)]">
           World Pressure Weights
         </legend>
-        {PRESSURE_FIELDS.map(({ key, label }) => (
-          <label key={key} className="grid gap-2 sm:grid-cols-[14rem_1fr_3rem] items-center">
-            <span>{label}</span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={draft.pressures[key]}
-              onChange={(e) =>
-                onChange({
-                  pressures: {
-                    ...draft.pressures,
-                    [key]: Number(e.target.value),
-                  },
-                })
-              }
-            />
-            <span className="font-mono text-sm text-[var(--accent)] tabular-nums">
-              {draft.pressures[key]}
-            </span>
-          </label>
-        ))}
+        {PRESSURE_FIELDS.map(({ key, label }) => {
+          const labelId = `pressure-weight-${key}`;
+          return (
+            <div
+              key={key}
+              className="grid gap-2 sm:grid-cols-[14rem_1fr_3rem] items-center"
+            >
+              <span id={labelId}>{label}</span>
+              <input
+                type="range"
+                aria-labelledby={labelId}
+                min={0}
+                max={100}
+                value={draft.pressures[key]}
+                onPointerDown={blurActiveInput}
+                onTouchStart={blurActiveInput}
+                onChange={(e) =>
+                  onChange({
+                    pressures: {
+                      ...draft.pressures,
+                      [key]: Number(e.target.value),
+                    },
+                  })
+                }
+              />
+              <span className="font-mono text-sm text-[var(--accent)] tabular-nums">
+                {draft.pressures[key]}
+              </span>
+            </div>
+          );
+        })}
       </fieldset>
     </section>
   );
