@@ -130,18 +130,31 @@ function authHeaders(apiKey: string): HeadersInit {
 /**
  * Fetch the detailed model catalog. Client-side filtering lives in
  * `filterModels` — callers should load once, then filter live.
+ *
+ * Pass `fullCatalog: true` to omit the API key header so NanoGPT returns the
+ * full public catalog (including pay-as-you-go models) even when the key is
+ * scoped to subscription-only models.
  */
-export async function listModels(apiKey?: string): Promise<NanoGptModel[]> {
-  const key = apiKey ?? (await loadApiKey());
-  if (!key) throw new Error('NanoGPT API key not set — open Settings');
+export async function listModels(
+  apiKey?: string,
+  options?: { fullCatalog?: boolean },
+): Promise<NanoGptModel[]> {
+  const fullCatalog = options?.fullCatalog === true;
+  const key = fullCatalog ? undefined : (apiKey ?? (await loadApiKey()));
+  if (!fullCatalog && !key) {
+    throw new Error('NanoGPT API key not set — open Settings');
+  }
 
   const root = resolveApiRoot();
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+  if (key) {
+    headers.Authorization = `Bearer ${key}`;
+  }
   const res = await fetch(`${root}/models?detailed=true`, {
     method: 'GET',
-    headers: {
-      Authorization: `Bearer ${key}`,
-      Accept: 'application/json',
-    },
+    headers,
   });
   const bodyText = await res.text().catch(() => '');
   if (res.status === 401) {

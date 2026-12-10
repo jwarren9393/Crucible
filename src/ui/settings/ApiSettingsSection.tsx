@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CATEGORY_ALL,
   CONTEXT_ALL,
@@ -66,6 +66,8 @@ export function ApiSettingsSection({
   const [provider, setProvider] = useState(PROVIDER_ALL);
   const [uncensoredOnly, setUncensoredOnly] = useState(false);
   const [subscriptionOnly, setSubscriptionOnly] = useState(false);
+  const [fullCatalog, setFullCatalog] = useState(false);
+  const fullCatalogRef = useRef(false);
   const [browseOpen, setBrowseOpen] = useState(false);
 
   const [selectedModel, setSelectedModel] = useState('chatgpt-4o-latest');
@@ -100,11 +102,12 @@ export function ApiSettingsSection({
     setStatus(`Sampling preset: ${preset.label}`);
   }
 
-  const refreshModels = useCallback(async () => {
+  const refreshModels = useCallback(async (overrideFullCatalog?: boolean) => {
     setLoadingModels(true);
     setModelsError(null);
     try {
-      const list = await listModels();
+      const useFull = overrideFullCatalog ?? fullCatalogRef.current;
+      const list = await listModels(undefined, { fullCatalog: useFull });
       setModels(list);
     } catch (err) {
       setModels([]);
@@ -512,6 +515,22 @@ export function ApiSettingsSection({
                   onChange={(e) => setSubscriptionOnly(e.target.checked)}
                 />
                 Subscription included
+              </label>
+              <label
+                className="text-sm flex items-center gap-2"
+                title="Fetch the full public catalog (including pay-as-you-go models) instead of only models scoped to your API key"
+              >
+                <input
+                  type="checkbox"
+                  checked={fullCatalog}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    fullCatalogRef.current = next;
+                    setFullCatalog(next);
+                    void refreshModels(next);
+                  }}
+                />
+                Full public catalog
               </label>
             </div>
 
