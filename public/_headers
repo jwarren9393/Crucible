@@ -1,0 +1,9 @@
+# Cloudflare Workers static asset headers — keep HTML fresh; hash-named assets immutable.
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
