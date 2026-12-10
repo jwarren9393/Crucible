@@ -96,7 +96,7 @@ When a milestone meaningfully changes architecture, APIs, phases, or conventions
 - `AGENTS.md` — workflow / rules
 - `PROJECT_REFERENCE.md` — technical encyclopedia
 - `docs/ROADMAP.md` — checkable milestones
-- `README.md` — if user-facing setup or scope shifted
+- `README.md` — always kept current as a living doc (overview, stack, commands, phase snapshot)
 
 `CONCEPT_BRIEF.md` is the locked vision; do not silently diverge. If implementation must change the brief, call it out explicitly for owner approval.
 
@@ -107,6 +107,7 @@ Work spans **Cursor and Antigravity**. Chat history is not a durable handoff. **
 1. **`docs/ROADMAP.md`** — check/uncheck deliverables; set **Current status** to the real phase and blockers.
 2. **`PROJECT_REFERENCE.md`** — architecture, schemas, commands, test counts, and **Updated** date must match the repo.
 3. **`AGENTS.md`** — any new conventions, scripts, gotchas, or boundary rules discovered this session.
+4. **`README.md`** — user-facing overview, setup, commands, and phase snapshot (counts as a living doc).
 
 Do not leave “we decided X in chat” undocumented. If a session only partially finishes a checkbox, leave it unchecked and note partial progress in ROADMAP status.
 

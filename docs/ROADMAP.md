@@ -1,6 +1,6 @@
 # ROADMAP.md — Crucible Phased Milestones
 
-Checkable roadmap aligned to [`CONCEPT_BRIEF.md`](../CONCEPT_BRIEF.md) §9. Every phase requires: passing Vitest, zero TypeScript strict errors, and updated living docs (`AGENTS.md`, `PROJECT_REFERENCE.md`, this file) before advancing.
+Checkable roadmap aligned to [`CONCEPT_BRIEF.md`](../CONCEPT_BRIEF.md) §9. Every phase requires: passing Vitest, zero TypeScript strict errors, and updated living docs (`AGENTS.md`, `PROJECT_REFERENCE.md`, `README.md`, this file) before advancing.
 
 **Current status:** Phase 4 **complete** (exit gate met) — Companion Mode, `crucible_sync_v1` + AES, live Cloudflare deploy (`crucible` + `crucible-sync`), and GitHub → Cloudflare Workers Builds auto-deploy on `main` (`jwarren9393/Crucible`). **Hotfix (2026-12-08):** Brave empty-`/` 100% CPU / ~5GB was a `simWorker.ts` main-thread `onmessage` ↔ `postMessage` recursion (SimClient import path), not Tailwind; fixed + guard test. Also: SW registration off; `patchIdb` Brave/Safari harden; no `background-attachment: fixed`. **Settings polish (2026-12-08 / 2026-12-10):** Corner-gear overlay hub (`API & parameters` / `Cloud sync`), `ModelBrowseSheet` client-side catalog filtering (`nanogptModels.ts`), **Full public catalog** toggle (`listModels(..., { fullCatalog })`), wallet/subscription usage display, and curated `samplingPresets.ts`. **Next:** Phase 5+ post-v1 (only if owner reprioritizes). **Tests:** 75 passing / 23 files (2026-12-10).
 
@@ -139,4 +139,4 @@ Do not implement these during Phases 0–4 unless the owner explicitly repriorit
 - [x] `AGENTS.md` updated if conventions/commands changed
 - [x] `PROJECT_REFERENCE.md` updated if types/APIs/architecture changed
 - [x] This roadmap checkboxes updated
-- [x] `README.md` updated if setup/status changed
+- [x] `README.md` updated (living doc — setup/status/commands)

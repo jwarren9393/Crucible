@@ -13,6 +13,7 @@ Before ending a session or milestone (Cursor ↔ Antigravity handoff), update:
 1. `docs/ROADMAP.md` — checkboxes + current phase status  
 2. This file — architecture, schemas, commands, test counts, **Updated** date  
 3. `AGENTS.md` — new conventions, scripts, gotchas  
+4. `README.md` — user-facing overview, setup, commands, phase snapshot (counts as a living doc)
 
 Do not leave decisions only in chat history.
 
