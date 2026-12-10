@@ -609,7 +609,7 @@ npm run deploy:sync  # deploy crucible-sync with local CORS allow-list
 | `src/sim/dice.ts` | Seeded 3-tier dice + Outcome Lock text |
 | `src/sim/briefing.ts` | Scene / Chronicler briefing compiler (0 tokens) |
 | `src/sim/actions/sceneCommit.ts` | Atomic apply of approved scene deltas |
-| `src/services/nanogptService.ts` | NanoGPT HTTPS + SSE stream/cancel + model catalog + credit/subscription check |
+| `src/services/nanogptService.ts` | NanoGPT HTTPS + SSE stream/cancel + model catalog (`fullCatalog` option) + credit/subscription check |
 | `src/services/nanogptModels.ts` | Pure NanoGPT model catalog types, capability/provider/category filters, and usage formatters |
 | `src/services/commitParser.ts` | Structured commit JSON parse/validate (no sanitization) |
 | `src/worker/protocol.ts` | Request/response unions; snapshots = state + hash |
