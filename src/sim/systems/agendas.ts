@@ -11,10 +11,13 @@ function agendaTemplateMap(pack: WorldPack) {
   return new Map(pack.agendaTemplates.map((t) => [t.id, t]));
 }
 
-function incompatible(pack: WorldPack, a: Agenda, b: Agenda): boolean {
-  const map = agendaTemplateMap(pack);
-  const ta = map.get(a.templateId);
-  const tb = map.get(b.templateId);
+function incompatible(
+  templates: Map<string, WorldPack['agendaTemplates'][number]>,
+  a: Agenda,
+  b: Agenda,
+): boolean {
+  const ta = templates.get(a.templateId);
+  const tb = templates.get(b.templateId);
   if (!ta || !tb) return a.templateId !== b.templateId;
   return (
     ta.incompatibleWith.includes(b.templateId) ||
@@ -35,9 +38,20 @@ export function stepAgendas(
   const violence = state.config.pressures.violenceCeiling / 100;
   const templates = agendaTemplateMap(pack);
 
-  const active = (Object.values(state.agendas) as Agenda[]).filter(
-    (a) => a.status === 'active',
-  );
+  const active: Agenda[] = [];
+  const activeByFaction = new Map<string, Agenda[]>();
+  for (const id in state.agendas) {
+    const agenda = state.agendas[id]!;
+    if (agenda.status !== 'active') continue;
+    active.push(agenda);
+    const key = String(agenda.factionId);
+    let list = activeByFaction.get(key);
+    if (!list) {
+      list = [];
+      activeByFaction.set(key, list);
+    }
+    list.push(agenda);
+  }
 
   for (const agenda of active) {
     const faction = state.factions[agenda.factionId];
@@ -74,17 +88,60 @@ export function stepAgendas(
             faction.controlledNodeIds.push(agenda.targetNodeId);
           }
         }
-        spawnReplacementAgenda(state, pack, rng, faction, agenda);
+        const fList = activeByFaction.get(String(faction.id));
+        if (fList) {
+          const idx = fList.indexOf(agenda);
+          if (idx !== -1) fList.splice(idx, 1);
+        }
+        const created = spawnReplacementAgenda(
+          state,
+          pack,
+          rng,
+          faction,
+          agenda,
+          fList,
+        );
+        if (created && fList) fList.push(created);
+      }
+    }
+  }
+
+  // Keep every faction cycling fresh agendas instead of going dormant.
+  const targetActive = Math.min(2, pack.agendaTemplates.length);
+  if (targetActive > 0) {
+    for (const faction of Object.values(state.factions)) {
+      let current = activeByFaction.get(String(faction.id));
+      if (!current) {
+        current = [];
+        activeByFaction.set(String(faction.id), current);
+      }
+      while (current.length < targetActive) {
+        const created = spawnReplacementAgenda(
+          state,
+          pack,
+          rng,
+          faction,
+          current[current.length - 1],
+          current,
+        );
+        if (!created) break;
+        current.push(created);
       }
     }
   }
 
   const byNode = new Map<string, Agenda[]>();
-  for (const agenda of Object.values(state.agendas) as Agenda[]) {
-    if (agenda.status !== 'active' || !agenda.targetNodeId) continue;
-    const list = byNode.get(agenda.targetNodeId) ?? [];
-    list.push(agenda);
-    byNode.set(agenda.targetNodeId, list);
+  for (const list of activeByFaction.values()) {
+    for (const agenda of list) {
+      if (!agenda.targetNodeId) continue;
+      const key = String(agenda.targetNodeId);
+      let nodeList = byNode.get(key);
+      if (!nodeList) {
+        nodeList = [];
+        byNode.set(key, nodeList);
+      }
+      nodeList.push(agenda);
+    }
   }
 
   for (const [nodeId, list] of byNode) {
@@ -94,7 +151,7 @@ export function stepAgendas(
         const a = list[i]!;
         const b = list[j]!;
         if (a.factionId === b.factionId) continue;
-        if (!incompatible(pack, a, b)) continue;
+        if (!incompatible(templates, a, b)) continue;
         // Fire when roll is below threshold (volatility scales frequency).
         if (rng.next() >= 0.2 * Math.max(0.35, volatility)) continue;
         resolveConflict(state, pack, rng, a, b, nodeId, violence);
@@ -184,41 +241,81 @@ function spawnReplacementAgenda(
   pack: WorldPack,
   rng: Rng,
   faction: Faction,
-  previous: Agenda,
-): void {
+  previous?: Agenda,
+  activeOverride?: Agenda[],
+): Agenda | null {
   const factionTpl = pack.factionTemplates.find(
     (t) => t.id === faction.templateId,
   );
-  const candidateIds =
-    factionTpl?.agendaTemplateIds.filter((id) => id !== previous.templateId) ??
-    [];
-  const poolIds =
-    candidateIds.length > 0
-      ? candidateIds
+  const activeAgendas =
+    activeOverride ??
+    faction.agendaIds
+      .map((aid) => state.agendas[aid])
+      .filter((a): a is Agenda => Boolean(a && a.status === 'active'));
+  const activeTplIds = new Set(activeAgendas.map((a) => a.templateId));
+  const activeNodes = new Set(
+    activeAgendas.map((a) => String(a.targetNodeId ?? '')).filter(Boolean),
+  );
+  const activeRivals = new Set(
+    activeAgendas.map((a) => String(a.targetFactionId ?? '')).filter(Boolean),
+  );
+
+  const preferredIds =
+    factionTpl?.agendaTemplateIds.filter(
+      (id) => id !== previous?.templateId && !activeTplIds.has(id),
+    ) ?? [];
+  const allPackIds = pack.agendaTemplates
+    .map((t) => t.id)
+    .filter((id) => id !== previous?.templateId && !activeTplIds.has(id));
+  const fallbackIds =
+    factionTpl && factionTpl.agendaTemplateIds.length > 0
+      ? factionTpl.agendaTemplateIds
       : pack.agendaTemplates.map((t) => t.id);
+
+  const poolIds =
+    preferredIds.length > 0
+      ? preferredIds
+      : allPackIds.length > 0
+        ? allPackIds
+        : fallbackIds;
+  if (poolIds.length === 0) return null;
+
   const nextTplId = rng.pick(poolIds);
   const tpl = pack.agendaTemplates.find((t) => t.id === nextTplId);
-  if (!tpl) return;
+  if (!tpl) return null;
 
   const allNodeIds = Object.keys(state.nodes);
+  const freshNodes = allNodeIds.filter(
+    (nid) =>
+      nid !== String(previous?.targetNodeId ?? '') && !activeNodes.has(nid),
+  );
   const otherNodes = allNodeIds.filter(
-    (nid) => nid !== String(previous.targetNodeId),
+    (nid) => nid !== String(previous?.targetNodeId ?? ''),
   );
   const targetNode =
-    otherNodes.length > 0 ? rng.pick(otherNodes) : rng.pick(allNodeIds);
+    freshNodes.length > 0
+      ? rng.pick(freshNodes)
+      : otherNodes.length > 0
+        ? rng.pick(otherNodes)
+        : rng.pick(allNodeIds);
 
-  const rivals = Object.keys(state.factions).filter(
+  const allRivals = Object.keys(state.factions).filter(
     (fid) => fid !== String(faction.id),
   );
+  const freshRivals = allRivals.filter((fid) => !activeRivals.has(fid));
+  const rivalPool = freshRivals.length > 0 ? freshRivals : allRivals;
   const targetFaction =
-    rivals.length > 0 && rng.next() < 0.65 ? rng.pick(rivals) : null;
+    rivalPool.length > 0 && rng.next() < 0.65 ? rng.pick(rivalPool) : null;
 
   const id = asAgendaId(
-    stableId('agenda', `${faction.id}_${state.time.tick}_${tpl.id}`),
+    stableId(
+      'agenda',
+      `${faction.id}_${state.time.tick}_${faction.agendaIds.length}_${tpl.id}`,
+    ),
   );
-  if (state.agendas[id]) return;
+  if (state.agendas[id]) return null;
 
-  state.agendas[id] = {
+  const created: Agenda = {
     id,
     factionId: faction.id,
     templateId: tpl.id,
@@ -228,7 +325,9 @@ function spawnReplacementAgenda(
     step: 0,
     status: 'active',
   };
+  state.agendas[id] = created;
   faction.agendaIds.push(id);
+  return created;
 }
 
 function maybeBetrayal(

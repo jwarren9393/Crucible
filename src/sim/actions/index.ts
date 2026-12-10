@@ -1,5 +1,6 @@
 export {
   travelAlongRoute,
+  moveToVenue,
   outboundRoutes,
   routeTravelCost,
   type TravelCost,

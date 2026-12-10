@@ -9,6 +9,7 @@ import {
   passTime,
   plantWhisper,
   travelAlongRoute,
+  moveToVenue,
 } from '../sim/actions';
 import { bakeHistory } from '../sim/bake';
 import { buildCityBrief } from '../sim/cityBrief';
@@ -140,6 +141,21 @@ export function handleSimWorkerMessage(
             segmentsAdvanced: travel.segmentsAdvanced,
             toNodeId: String(travel.toNodeId),
             arriveVenueId: String(travel.arriveVenueId),
+          },
+        ];
+      }
+      case 'MOVE_VENUE': {
+        if (!world) return [requireWorldError(msg.id)];
+        const moved = moveToVenue(world, msg.actorId, msg.venueId);
+        const { state, hash } = stateHash(world);
+        return [
+          {
+            type: 'MOVE_VENUE_RESULT',
+            id: msg.id,
+            state,
+            hash,
+            nodeId: String(moved.nodeId),
+            venueId: String(moved.venueId),
           },
         ];
       }

@@ -4,7 +4,7 @@ Personal, **local-first**, deterministic living-world simulation and ground-leve
 
 > **Golden Rule:** The simulation never hallucinates. The LLM never silently writes world state.
 
-**Status:** Phase 4 complete — Companion Mode + optional Cloudflare R2 sync (live deploy). See [`docs/ROADMAP.md`](./docs/ROADMAP.md) and [`docs/cloudflare-setup.md`](./docs/cloudflare-setup.md).
+**Status:** Phase 4 complete — split-pane desktop Command Deck, Companion Mode, and optional Cloudflare R2 sync (live deploy). See [`docs/ROADMAP.md`](./docs/ROADMAP.md) and [`docs/cloudflare-setup.md`](./docs/cloudflare-setup.md).
 
 ---
 

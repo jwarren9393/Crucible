@@ -154,11 +154,281 @@ body {
   background: var(--surface-panel);
 }
 
+.panel-block {
+  border: 1px solid var(--border);
+  background: var(--surface-panel);
+  border-radius: 2px;
+  padding: 1rem 1.1rem;
+}
+
 .panel-row {
   border: 1px solid var(--border);
   background: var(--surface-raised);
   border-radius: 2px;
-  padding: 0.85rem 1rem;
+  padding: 0.7rem 0.9rem;
+}
+
+/* Split-pane desktop Command Deck */
+.command-deck-desktop {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 1rem;
+}
+
+@media (min-width: 960px) {
+  .command-deck-desktop {
+    height: 100vh;
+    overflow: hidden;
+    padding-bottom: 1rem;
+  }
+}
+
+.deck-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 960px) {
+  .deck-layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(340px, 40%) minmax(0, 60%);
+    gap: 1.1rem;
+  }
+
+  .deck-left {
+    overflow-y: auto;
+    min-height: 0;
+    padding-right: 0.25rem;
+    overscroll-behavior: contain;
+  }
+
+  .deck-right {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .deck-tabpanel {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+    overscroll-behavior: contain;
+  }
+}
+
+.deck-tabbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.deck-tab {
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--ink-muted);
+  border-radius: 2px;
+  padding: 0.45rem 0.85rem;
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.deck-tab:hover {
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+.deck-tab-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.deck-banner {
+  border: 1px solid var(--danger);
+  background: rgba(201, 120, 104, 0.14);
+  color: var(--ink);
+  border-radius: 2px;
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 0.85rem;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.save-status {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  padding: 0 0.35rem;
+}
+
+/* Living Atlas SVG */
+.atlas-shell {
+  border: 1px solid var(--border);
+  background: var(--surface-panel);
+  border-radius: 2px;
+  padding: 0.9rem 1rem;
+}
+
+.atlas-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+  background: radial-gradient(circle at 50% 45%, #1d1813 0%, #130f0c 100%);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.atlas-route {
+  stroke: #8c7b65;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  cursor: pointer;
+  transition: stroke 120ms ease, stroke-width 120ms ease;
+}
+
+.atlas-route-clear {
+  stroke: #94836c;
+}
+
+.atlas-route-checkpoint {
+  stroke: var(--accent);
+  stroke-dasharray: 6 4;
+}
+
+.atlas-route-high_risk {
+  stroke: var(--danger);
+  stroke-dasharray: 4 3;
+  stroke-width: 2.5;
+}
+
+.atlas-route-blockaded {
+  stroke: #7a4238;
+  stroke-dasharray: 2 4;
+  opacity: 0.65;
+}
+
+.atlas-route-active,
+.atlas-route:hover {
+  stroke: var(--ink);
+  stroke-width: 3.4;
+  opacity: 1;
+}
+
+.atlas-node {
+  cursor: pointer;
+}
+
+.atlas-node-disk {
+  stroke: #14110e;
+  stroke-width: 2;
+}
+
+.atlas-node-selected {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.atlas-node-fog {
+  stroke: var(--border);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.atlas-node-here {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-dasharray: 4 2;
+}
+
+.atlas-node-label {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: Georgia, 'Times New Roman', serif;
+  paint-order: stroke;
+  stroke: #130f0c;
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Chronicle & Wire */
+.chronicle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.chronicle-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--ink);
+  border-radius: 2px;
+  padding: 0.65rem 0.85rem;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.chronicle-row:hover {
+  border-color: var(--accent);
+  background: var(--surface-panel);
+}
+
+.chronicle-meta {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 0.2rem;
+}
+
+/* Entity Inspector Drawer */
+.entity-stack {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(30rem, 100vw);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #1c1713 0%, var(--surface) 45%, #100e0c 100%);
+  border-left: 1px solid var(--border-strong);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.55);
+}
+
+.entity-stack-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.entity-stack-card {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 1.1rem 2rem;
 }
 
 .ticker {

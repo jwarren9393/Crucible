@@ -4,6 +4,7 @@ import { createRng } from '../rng';
 import { asPackId } from '../ids';
 import { runGenesis } from '../genesis/genesis';
 import { loadPack } from '../pack/loadPack';
+import { bakeHistory } from '../bake';
 import { tickSegments } from '../tick';
 import type { Actor, WorldConfig } from '../types';
 import { spawnRumorFromEvent } from './rumors';
@@ -44,6 +45,31 @@ describe('systems', () => {
       (a) => before.get(a.id) !== JSON.stringify(a.location),
     );
     expect(changed.length).toBeGreaterThan(0);
+
+    // Routine NPC movement must not flood the Chronicle with actor_transit spam.
+    const transitSpam = state.chronicle.filter(
+      (e) => e.eventType === 'actor_transit',
+    );
+    expect(transitSpam).toHaveLength(0);
+  });
+
+  it('keeps factions cycling fresh agendas across multi-year bakes without stalling after Day 40', () => {
+    const state = runGenesis(pack, volatileConfig(33));
+    bakeHistory(state, pack, { years: 1 });
+
+    // Every faction should still have active agendas at the end of a full-year bake.
+    for (const faction of Object.values(state.factions)) {
+      const active = faction.agendaIds
+        .map((id) => state.agendas[id])
+        .filter((a) => a && a.status === 'active');
+      expect(active.length).toBeGreaterThanOrEqual(1);
+    }
+
+    // Agenda completions should continue well past Day 40.
+    const lateCompletions = state.chronicle.filter(
+      (e) => e.eventType === 'agenda_completed' && e.timestamp.day > 40,
+    );
+    expect(lateCompletions.length).toBeGreaterThan(0);
   });
 
   it('propagates rumors across nodes with epistemic isolation', () => {

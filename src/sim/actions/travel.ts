@@ -126,3 +126,32 @@ export function travelAlongRoute(
     arriveVenueId,
   };
 }
+
+/**
+ * Move an actor between venues within their current district (instant local movement).
+ */
+export function moveToVenue(
+  state: WorldState,
+  actorId: ActorId | string,
+  venueId: VenueId | string,
+): { nodeId: NodeId; venueId: VenueId } {
+  const actor = state.actors[String(actorId)];
+  if (!actor) throw new Error(`Unknown actor: ${actorId}`);
+  if (actor.status !== 'active') {
+    throw new Error(`Actor ${actor.name} cannot move (${actor.status})`);
+  }
+  if (actor.location.kind !== 'at') {
+    throw new Error(`${actor.name} is currently in transit`);
+  }
+  const venue = state.venues[String(venueId)];
+  if (!venue) throw new Error(`Unknown venue: ${venueId}`);
+  if (String(venue.nodeId) !== String(actor.location.nodeId)) {
+    throw new Error('Venue is not in the actor’s current district');
+  }
+  actor.location = {
+    kind: 'at',
+    nodeId: venue.nodeId,
+    venueId: venue.id,
+  };
+  return { nodeId: venue.nodeId, venueId: venue.id };
+}

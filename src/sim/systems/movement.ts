@@ -1,7 +1,6 @@
 import { asNodeId, asRouteId, asVenueId } from '../ids';
 import type { Rng } from '../rng';
 import type { Actor, Route, WorldState } from '../types';
-import { appendChronicle } from './chronicle';
 
 function routesFrom(state: WorldState, nodeId: string): Route[] {
   return (Object.values(state.routes) as Route[]).filter(
@@ -77,17 +76,6 @@ export function planDepartures(state: WorldState, rng: Rng): void {
       toNodeId: asNodeId(route.toNodeId),
       arriveTick: state.time.tick + Math.max(1, travel),
     };
-
-    if (rng.next() < 0.02) {
-      appendChronicle(state, {
-        eventType: 'actor_transit',
-        summary: `${actor.name} takes the route toward ${state.nodes[route.toNodeId]?.name ?? route.toNodeId}.`,
-        visibility: 'street',
-        nodeId: route.fromNodeId,
-        actorIds: [actor.id],
-        factionIds: actor.factionId ? [actor.factionId] : [],
-      });
-    }
   }
 }
 

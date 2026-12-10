@@ -38,6 +38,12 @@ export type SimWorkerRequest =
       routeId: string;
     }
   | {
+      type: 'MOVE_VENUE';
+      id: WorkerMsgId;
+      actorId: string;
+      venueId: string;
+    }
+  | {
       type: 'PASS_TIME';
       id: WorkerMsgId;
       request: PassTimeRequest;
@@ -102,6 +108,14 @@ export type SimWorkerResponse =
       segmentsAdvanced: number;
       toNodeId: string;
       arriveVenueId: string;
+    }
+  | {
+      type: 'MOVE_VENUE_RESULT';
+      id: WorkerMsgId;
+      state: WorldState;
+      hash: string;
+      nodeId: string;
+      venueId: string;
     }
   | {
       type: 'PASS_TIME_RESULT';

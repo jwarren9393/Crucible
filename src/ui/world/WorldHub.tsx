@@ -22,23 +22,24 @@ import {
   useCompanionLayout,
 } from '../companion';
 import { getPackById } from '../packs';
-import { ChroniclerPanel } from '../scene/ChroniclerPanel';
 import {
   SceneWorkspace,
   type SceneLaunch,
 } from '../scene/SceneWorkspace';
 import { SettingsPanel } from '../settings/SettingsPanel';
 import { SimClient } from '../simClient';
-import { ActionPanel } from './ActionPanel';
 import { ChroniclePanel } from './ChroniclePanel';
 import { CommandPalette } from './CommandPalette';
-import { DrillDown } from './DrillDown';
 import { EntityStack } from './EntityStack';
+import { FactionsPeoplePanel } from './FactionsPeoplePanel';
+import { HereAndNow } from './HereAndNow';
 import { LivingAtlas } from './LivingAtlas';
 import { LoomPanel } from './LoomPanel';
 import type { AtlasLens } from './mapLayout';
 import { TopBar } from './TopBar';
 import type { DeckEntityRef, DeckSaveStatus, PerspectiveMode } from './types';
+
+type WorkspaceTab = 'atlas' | 'chronicle' | 'roster' | 'loom';
 
 export function WorldHub() {
   const { worldId = '' } = useParams();
@@ -50,6 +51,7 @@ export function WorldHub() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<PerspectiveMode>('eye_level');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('atlas');
   const [lens, setLens] = useState<AtlasLens>('none');
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [stack, setStack] = useState<DeckEntityRef[]>([]);
@@ -220,6 +222,23 @@ export function WorldHub() {
     });
   }
 
+  async function handleMoveVenue(venueId: string) {
+    if (!persona) return;
+    await runBusy(async () => {
+      const result = await client!.moveVenue(String(persona.actorId), venueId);
+      await applyResult(result);
+    });
+  }
+
+  function handleModeChange(nextMode: PerspectiveMode) {
+    setMode(nextMode);
+    if (nextMode === 'loom') {
+      setActiveTab('loom');
+    } else if (activeTab === 'loom') {
+      setActiveTab('atlas');
+    }
+  }
+
   async function handlePassTime(
     kind: PassTimeKind,
     extra?: { segments?: number; days?: number; untilSegment?: 0 | 1 | 2 | 3 },
@@ -327,13 +346,19 @@ export function WorldHub() {
   }
 
   return (
-    <div className={companion ? 'command-deck companion-deck' : 'command-deck'}>
+    <div
+      className={
+        companion
+          ? 'command-deck companion-deck'
+          : 'command-deck command-deck-desktop'
+      }
+    >
       <TopBar
         worldName={meta.name}
         state={state}
         pack={pack}
         mode={mode}
-        onModeChange={setMode}
+        onModeChange={handleModeChange}
         saveStatus={saveStatus}
         onSave={() => void handleSave()}
         onOpenPalette={() => setPaletteOpen(true)}
@@ -368,59 +393,128 @@ export function WorldHub() {
       ) : (
         <>
           <div className="deck-layout">
-            <div className="deck-main space-y-6">
-              <LivingAtlas
+            <aside className="deck-left" aria-label="Here and Now">
+              <HereAndNow
                 state={state}
                 pack={pack}
                 persona={persona}
-                mode={mode}
-                lens={lens}
-                onLensChange={setLens}
-                selectedNodeId={selectedNodeId}
-                onSelectNode={setSelectedNodeId}
+                busy={busy}
                 onInspect={pushEntity}
-                onTravelRoute={(id) => void handleTravel(id)}
-                busy={busy}
-              />
-              <ActionPanel
-                state={state}
-                pack={pack}
-                persona={persona}
-                busy={busy}
-                onPassTime={(kind, extra) => void handlePassTime(kind, extra)}
+                onStartScene={(input) => {
+                  if (!persona) {
+                    setError('Persona required to enter a scene');
+                    return;
+                  }
+                  setSceneLaunch(input);
+                }}
+                onMoveVenue={(vid) => void handleMoveVenue(vid)}
                 onTravel={(id) => void handleTravel(id)}
+                onPassTime={(kind, extra) => void handlePassTime(kind, extra)}
               />
-              {mode === 'loom' ? (
-                <LoomPanel
-                  state={state}
-                  pack={pack}
-                  busy={busy}
-                  lastPause={lastPause}
-                  onWhisper={(input) => void handleWhisper(input)}
-                  onCatalyst={(input) => void handleCatalyst(input)}
-                  onFastForward={(input) => void handleFastForward(input)}
-                />
-              ) : null}
-            </div>
-
-            <aside className="deck-side space-y-6">
-              <DrillDown
-                state={state}
-                pack={pack}
-                persona={persona}
-                mode={mode}
-                selectedNodeId={selectedNodeId}
-                onInspect={pushEntity}
-              />
-              <ChroniclePanel
-                state={state}
-                pack={pack}
-                persona={persona}
-                mode={mode}
-                onInspect={pushEntity}
-              />
-              <ChroniclerPanel state={state} pack={pack} />
             </aside>
+
+            <main className="deck-right">
+              <div className="deck-tabbar" role="tablist" aria-label="Command Deck workspace">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'atlas'}
+                  className={
+                    activeTab === 'atlas' ? 'deck-tab deck-tab-active' : 'deck-tab'
+                  }
+                  onClick={() => setActiveTab('atlas')}
+                >
+                  Atlas
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'chronicle'}
+                  className={
+                    activeTab === 'chronicle'
+                      ? 'deck-tab deck-tab-active'
+                      : 'deck-tab'
+                  }
+                  onClick={() => setActiveTab('chronicle')}
+                >
+                  Chronicle &amp; Wire
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'roster'}
+                  className={
+                    activeTab === 'roster' ? 'deck-tab deck-tab-active' : 'deck-tab'
+                  }
+                  onClick={() => setActiveTab('roster')}
+                >
+                  Factions &amp; People
+                </button>
+                {mode === 'loom' ? (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'loom'}
+                    className={
+                      activeTab === 'loom' ? 'deck-tab deck-tab-active' : 'deck-tab'
+                    }
+                    onClick={() => setActiveTab('loom')}
+                  >
+                    The Loom
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="deck-tabpanel" role="tabpanel">
+                {activeTab === 'atlas' ? (
+                  <LivingAtlas
+                    state={state}
+                    pack={pack}
+                    persona={persona}
+                    mode={mode}
+                    lens={lens}
+                    onLensChange={setLens}
+                    selectedNodeId={selectedNodeId}
+                    onSelectNode={setSelectedNodeId}
+                    onInspect={pushEntity}
+                    onTravelRoute={(id) => void handleTravel(id)}
+                    busy={busy}
+                  />
+                ) : null}
+
+                {activeTab === 'chronicle' ? (
+                  <ChroniclePanel
+                    state={state}
+                    pack={pack}
+                    persona={persona}
+                    mode={mode}
+                    onInspect={pushEntity}
+                  />
+                ) : null}
+
+                {activeTab === 'roster' ? (
+                  <FactionsPeoplePanel
+                    state={state}
+                    pack={pack}
+                    persona={persona}
+                    mode={mode}
+                    onInspect={pushEntity}
+                  />
+                ) : null}
+
+                {activeTab === 'loom' && mode === 'loom' ? (
+                  <LoomPanel
+                    state={state}
+                    pack={pack}
+                    busy={busy}
+                    lastPause={lastPause}
+                    onWhisper={(input) => void handleWhisper(input)}
+                    onCatalyst={(input) => void handleCatalyst(input)}
+                    onFastForward={(input) => void handleFastForward(input)}
+                  />
+                ) : null}
+              </div>
+            </main>
           </div>
 
           <EntityStack

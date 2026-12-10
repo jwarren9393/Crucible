@@ -235,6 +235,26 @@ export class SimClient {
     };
   }
 
+  async moveVenue(
+    actorId: string,
+    venueId: string,
+  ): Promise<{
+    state: WorldState;
+    hash: string;
+    nodeId: string;
+    venueId: string;
+  }> {
+    const res = await this.request<Extract<SimWorkerResponse, { type: 'MOVE_VENUE_RESULT' }>>(
+      (id) => ({ type: 'MOVE_VENUE', id, actorId, venueId }),
+    );
+    return {
+      state: res.state,
+      hash: res.hash,
+      nodeId: res.nodeId,
+      venueId: res.venueId,
+    };
+  }
+
   async passTime(request: PassTimeRequest): Promise<{
     state: WorldState;
     hash: string;
